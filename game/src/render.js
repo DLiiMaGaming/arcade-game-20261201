@@ -160,6 +160,24 @@ function drawPlayer(ctx, game) {
   }
 }
 
+function drawDangerRing(ctx, game) {
+  const t = game.nearestThreat;
+  if (!t) return;
+  const pulse = 0.55 + 0.3 * Math.sin(game.time * 8);
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.strokeStyle = COLORS.danger;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(t.x, t.y, t.r + 14 + 3 * Math.sin(game.time * 8), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = COLORS.danger;
+  ctx.font = 'bold 18px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('!', t.x, t.y - t.r - 20);
+  ctx.restore();
+}
+
 function drawParticles(ctx, game) {
   for (const pt of game.particles) {
     ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
@@ -374,6 +392,7 @@ export function renderGame(ctx, game) {
   for (const m of game.motes) drawMote(ctx, m);
   for (const m of game.mines) drawMine(ctx, m);
   for (const c of game.comets) drawComet(ctx, c);
+  if (game.state === STATES.PLAYING) drawDangerRing(ctx, game);
   if (game.state !== STATES.TITLE) drawPlayer(ctx, game);
   drawParticles(ctx, game);
   drawTexts(ctx, game);

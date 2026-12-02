@@ -2,7 +2,7 @@
 // Owns scoring, waves, collisions, GRAZE and BURST. Rendering lives in
 // render.js; this file only decides what happens.
 
-import { ARENA, PLAYER, MOTE, MINE, COMET, WAVES, COMBO } from './config.js';
+import { ARENA, PLAYER, MOTE, MINE, COMET, WAVES, COMBO, FX } from './config.js';
 import { makeRng, range } from './random.js';
 import {
   makePlayer,
@@ -42,6 +42,8 @@ export function createGame() {
     banner: '',
     bannerUntil: 0,
     shake: 0,
+    hitStop: 0, // seconds of frozen frame after a BURST clear
+    nearestThreat: null, // {x, y, r} of the closest mine/comet inside the danger ring
     startedAt: 0,
   };
 }
@@ -94,6 +96,8 @@ export function startRun(game, audio) {
   game.cometTimer = WAVES.cometEverySec;
   game.deathCause = '';
   game.deathDetail = '';
+  game.hitStop = 0;
+  game.nearestThreat = null;
   game.startedAt = game.time;
   showBanner(game, 'WAVE 1 — SCOOP THE GOLD, DODGE THE RED', 2.4);
   if (audio) audio.waveUp();
@@ -168,6 +172,19 @@ function fireBurst(game, audio) {
   });
   game.score += gained;
   game.particles.push(...spawnParticle(game.rng, p.x, p.y, '#37e6ff', 30, 320));
+  // Juice: the clear lands with a shake and a short frozen frame, scaled
+  // by how many threats it removed — a BURST that clears five mines
+  // feels five times heavier than one that clears nothing.
+  game.shake = Math.min(
+    FX.burstShakeMax,
+    Math.max(game.shake, FX.burstShakeBase + cleared * FX.burstShakePerClear),
+  );
+  if (cleared > 0) {
+    game.hitStop = Math.min(
+      FX.hitStopMaxSec,
+      FX.hitStopBaseSec + cleared * FX.hitStopPerClearSec,
+    );
+  }
   game.texts.push(
     makeFloatingText(p.x, p.y - 30, cleared > 0 ? `BURST! +${gained}` : 'BURST! (CLEAR)', '#37e6ff'),
   );
@@ -280,6 +297,27 @@ function updatePlaying(game, input, audio, dt) {
     (c) => c.x > -80 && c.x < ARENA.width + 80 && c.y > -80 && c.y < ARENA.height + 80,
   );
 
+  // Nearest threat: the closest mine or comet inside the danger radius.
+  // The renderer rings it, so the player always reads what can kill them
+  // next instead of discovering it by dying to it.
+  let nearest = null;
+  let nearestD = FX.dangerRingRadius;
+  for (const m of game.mines) {
+    const d = Math.hypot(m.x - p.x, m.y - p.y);
+    if (d < nearestD) {
+      nearestD = d;
+      nearest = { x: m.x, y: m.y, r: m.radius };
+    }
+  }
+  for (const c of game.comets) {
+    const d = Math.hypot(c.x - p.x, c.y - p.y);
+    if (d < nearestD) {
+      nearestD = d;
+      nearest = { x: c.x, y: c.y, r: c.radius };
+    }
+  }
+  game.nearestThreat = nearest;
+
   // Scoop motes.
   game.motes = game.motes.filter((m) => {
     if (Math.hypot(m.x - p.x, m.y - p.y) < m.radius + p.radius + 4) {
@@ -345,6 +383,15 @@ function updateFx(game, dt) {
 }
 
 export function updateGame(game, input, audio, dt) {
+  // Hit-stop: while the freeze lasts, nothing moves and nothing spawns —
+  // the frame holds so the BURST clear reads. Input edges are still
+  // consumed so a press during the freeze is not replayed twice.
+  if (game.hitStop > 0) {
+    game.hitStop -= dt;
+    input.refresh(performance.now());
+    input.consumeEdges();
+    return;
+  }
   game.time += dt;
   input.refresh(performance.now());
   const s = input.state;

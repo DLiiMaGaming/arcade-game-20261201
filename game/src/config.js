@@ -60,6 +60,17 @@ export const COMBO = {
   moteScorePerCombo: 10, // each combo step adds this to a mote's value
 };
 
+// Juice for the BURST: a short freeze + a shake so the clear lands hard.
+export const FX = {
+  burstShakeBase: 8, // px of shake on every BURST
+  burstShakePerClear: 2, // extra shake per threat cleared
+  burstShakeMax: 20,
+  hitStopBaseSec: 0.05, // freeze length when the BURST clears something
+  hitStopPerClearSec: 0.012,
+  hitStopMaxSec: 0.12,
+  dangerRingRadius: 260, // px: nearest threat inside this gets the warning ring
+};
+
 export const COLORS = {
   background: '#050914',
   star: '#8fa8d8',

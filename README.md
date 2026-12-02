@@ -10,7 +10,8 @@ Pilot your trawler through a drifting nebula. **Scoop the gold ember motes, dodg
 
 - **Combo:** consecutive scoops multiply your score, up to x8.
 - **GRAZE:** skim past a mine without touching it for +25 and BURST charge.
-- **BURST (Space / click):** clears every mine around you once fully charged.
+- **BURST (Space / click):** clears every mine around you once fully charged. A clear lands with a screen shake and a split-second hit-stop, heavier the more threats it removes.
+- **Danger ring:** the nearest mine or comet within range is ringed in pulsing red with a `!`, so you always read what can kill you next.
 - **HOT motes** glowing near mines pay triple — risk pays.
 - **Waves escalate:** faster drift, mine chains, and comet sweeps from wave 3.
 - **HUD:** score at the top, hull lives top-left, wave top-right, BURST meter at the bottom. Game over shows your final score, wave reached, and the cause of death. **R restarts instantly.**
